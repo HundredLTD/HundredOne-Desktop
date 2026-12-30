@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Hundred One</title>
+<style>
+  :root { --a1:#00ff88; --a2:#00d4ff; --bg:#030807; --glass:0.10; --radius:20px; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+  body { height:100vh; background:var(--bg); color:#f2faf8; overflow:hidden; position:relative; }
+  .orb { position:fixed; border-radius:50%; filter:blur(110px); opacity:.36; pointer-events:none; animation:drift 15s ease-in-out infinite alternate; }
+  .orb1 { width:520px; height:520px; background:var(--a1); top:-180px; right:-80px; }
+  .orb2 { width:460px; height:460px; background:var(--a2); bottom:-160px; left:-100px; animation-delay:-7s; }
+  .paused .orb { animation:none; }
+  @keyframes drift { from { transform:translate(0,0); } to { transform:translate(-40px,30px) scale(1.08); } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .shell { position:relative; z-index:2; height:100vh; display:flex; flex-direction:column; background:rgba(8,15,13,.55); backdrop-filter:blur(26px); }
+  .top { height:54px; padding:0 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.08); }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:16px; }
+  .badge { padding:4px 8px; border-radius:10px; border:1px solid var(--a1); color:var(--a1); font-size:12px; font-weight:900; background:color-mix(in srgb, var(--a1) 18%, transparent); }
+  .mode-btn { padding:6px 13px; border-radius:999px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.08); color:#fff; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:7px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--a1); box-shadow:0 0 10px var(--a1); }
+  .body { flex:1; display:flex; min-height:0; }
+  .side { width:215px; padding:14px; border-right:1px solid rgba(255,255,255,.08); display:flex; flex-direction:column; gap:6px; }
+  .nav { padding:11px 14px; border-radius:14px; font-size:14px; font-weight:600; color:#b7ccc7; cursor:pointer; border:1px solid transparent; transition:.15s; }
+  .nav:hover { background:rgba(255,255,255,.06); color:#fff; }
+  .nav.on { color:var(--a1); background:color-mix(in srgb, var(--a1) 16%, transparent); border-color:color-mix(in srgb, var(--a1) 50%, transparent); }
+  .foot { margin-top:auto; padding:12px; border-radius:var(--radius); background:rgba(255,255,255,var(--glass)); border:1px solid rgba(255,255,255,.12); font-size:12px; display:flex; flex-direction:column; gap:6px; }
+  .view { flex:1; padding:22px 26px; overflow-y:auto; }
+  .tab { display:none; flex-direction:column; gap:14px; min-height:100%; }
+  .tab.on { display:flex; }
+  .card { padding:15px 18px; border-radius:var(--radius); background:linear-gradient(135deg, rgba(255,255,255,var(--glass)), rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.14); }
+  .card.hi { background:linear-gradient(135deg, color-mix(in srgb, var(--a1) 18%, transparent), color-mix(in srgb, var(--a2) 8%, transparent)); border-color:color-mix(in srgb, var(--a1) 55%, transparent); }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .muted { font-size:12px; color:#8ea6a2; }
+  .bar { height:5px; border-radius:4px; background:rgba(255,255,255,.12); margin-top:10px; overflow:hidden; }
+  .bar > div { height:100%; background:linear-gradient(90deg, var(--a1), var(--a2)); }
+  .stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:230px; }
+  .pwr { position:relative; width:186px; height:186px; display:grid; place-items:center; cursor:pointer; transition:transform .16s; }
+  .pwr:active { transform:scale(.94); }
+  .ring { position:absolute; inset:4px; border-radius:50%; border:2px solid rgba(255,255,255,.18); }
+  .pwr.on .ring.orbit { border:3px solid transparent; background:conic-gradient(from 0deg, transparent 0 40%, var(--a1) 70%, var(--a2) 86%, #fff 94%, transparent) border-box; -webkit-mask:linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:spin 2.8s linear infinite; }
+  .core { width:146px; height:146px; border-radius:50%; background:linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); border:1.5px solid rgba(255,255,255,.26); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-weight:700; font-size:13px; box-shadow:0 20px 50px rgba(0,0,0,.45); }
+  .pwr.on .core { border-color:var(--a1); color:var(--a1); background:linear-gradient(145deg, color-mix(in srgb, var(--a1) 34%, transparent), rgba(6,16,13,.88)); box-shadow:0 0 45px color-mix(in srgb, var(--a1) 38%, transparent); }
+  .btn { padding:10px 14px; border-radius:13px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.08); color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+  .btn.pri { background:color-mix(in srgb, var(--a1) 20%, transparent); border-color:color-mix(in srgb, var(--a1) 55%, transparent); color:var(--a1); }
+  .btn:hover { background:rgba(255,255,255,.14); }
+  input[type=text], textarea { width:100%; padding:11px 13px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.35); color:#fff; font-size:13px; outline:none; }
+  .srv { padding:11px 14px; border-radius:15px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); display:flex; align-items:center; gap:12px; cursor:pointer; }
+  .srv.sel { background:color-mix(in srgb, var(--a1) 20%, transparent); border-color:var(--a1); }
+  .ping { margin-left:auto; padding:4px 9px; border-radius:8px; font-size:11px; font-weight:700; background:color-mix(in srgb, var(--a1) 18%, transparent); color:var(--a1); font-variant-numeric:tabular-nums; }
+  .ping.bad { background:rgba(255,107,107,.18); color:#ff6b6b; }
+  .logs { font-family:ui-monospace,monospace; font-size:12px; line-height:1.55; background:rgba(0,0,0,.45); padding:14px; border-radius:16px; border:1px solid rgba(255,255,255,.10); color:#a7f3d0; flex:1; overflow:auto; white-space:pre-wrap; }
+  .toast { position:fixed; bottom:20px; right:24px; padding:11px 16px; border-radius:12px; background:#0d1a16; border:1px solid var(--a1); color:#fff; font-size:13px; display:none; z-index:99; }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="shell">
+  <div class="top">
+    <div class="brand"><span class="badge">101</span> Hundred One <span class="muted">Desktop</span></div>
+    <button class="mode-btn" id="modeBtn"><span class="dot"></span><span id="modeTxt">Прокси · 10808</span></button>
+  </div>
+  <div class="body">
+    <aside class="side">
+      <div class="nav on" data-tab="home">⚡ Главная</div>
+      <div class="nav" data-tab="servers">🌐 Серверы</div>
+      <div class="nav" data-tab="subs">💳 Подписки</div>
+      <div class="nav" data-tab="design">🎨 Дизайн</div>
+      <div class="nav" data-tab="logs">≡ Логи</div>
+      <div class="foot">
+        <div id="sideSt" style="font-weight:700;">● Отключено</div>
+        <div id="sideSrv" class="muted">—</div>
+        <div id="sideHwid" class="muted" style="font-size:10px;word-break:break-all;"></div>
+      </div>
+    </aside>
+    <main class="view">
+      <section class="tab on" id="tab-home">
+        <div class="card" id="subCard">
+          <div class="row">
+            <div><div style="font-weight:700;font-size:16px;" id="subTitle">Нет подписки</div><div class="muted" id="subInfo">Введи 5-минутный код или ссылку</div></div>
+            <button class="btn pri" onclick="goTab('subs')">Добавить / Код</button>
+          </div>
+          <div class="bar"><div id="subBar" style="width:0%"></div></div>
+        </div>
+        <div class="stage">
+          <div class="pwr" id="pwrBtn"><div class="ring orbit"></div><div class="core"><div style="font-size:38px;">⏻</div><div id="pwrTxt">Подключить</div></div></div>
+          <div id="stTxt" style="font-weight:700;font-variant-numeric:tabular-nums;">Готово к подключению</div>
+        </div>
+        <div class="card hi row" style="cursor:pointer;" onclick="goTab('servers')">
+          <div><div style="font-weight:700;" id="curSrvName">Не выбрано</div><div class="muted" id="curSrvProto">Добавь подписку</div></div>
+          <span class="ping" id="curSrvPing">—</span>
+        </div>
+      </section>
+
+      <section class="tab" id="tab-servers">
+        <div class="row"><h2>Локации</h2><button class="btn pri" onclick="pingAll()">↻ Замерить пинг</button></div>
+        <div id="srvList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <section class="tab" id="tab-subs">
+        <h2>Подключение по коду или ссылке</h2>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <input type="text" id="srcInput" placeholder="XXXXX-XXXXX (5-минутный код), https://... или vless://...">
+          <div class="row">
+            <button class="btn pri" style="flex:1;" onclick="doImport()">Активировать / Импорт</button>
+            <button class="btn" onclick="refreshSub()">↻ Обновить текущую</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab" id="tab-design">
+        <h2>Оформление</h2>
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="row"><span>Акцент 1</span><input type="color" id="c1" value="#00ff88"></div>
+          <div class="row"><span>Акцент 2 (градиент)</span><input type="color" id="c2" value="#00d4ff"></div>
+          <div class="row"><span>Фон</span><input type="color" id="cbg" value="#030807"></div>
+          <div class="row"><span>Прозрачность стекла</span><input type="range" id="gOp" min="3" max="26" value="10"></div>
+          <div class="row"><span>Скругление карточек</span><input type="range" id="cRad" min="6" max="32" value="20"></div>
+          <div class="row"><span>Переливание градиента</span><input type="checkbox" id="gFlow" checked></div>
+        </div>
+      </section>
+
+      <section class="tab" id="tab-logs">
+        <div class="row"><h2>Логи Xray</h2><button class="btn" onclick="clearLogs()">Очистить</button></div>
+        <div class="logs" id="logBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const invoke = window.__TAURI__?.core?.invoke;
+let st = { servers: [], selected: 0, connected: false, mode: 'proxy', logs: [], hwid: '', uptime_sec: 0 };
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(window._tt); window._tt = setTimeout(() => el.style.display = 'none', 3200);
+}
+function goTab(name) {
+  document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n.dataset.tab === name));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+}
+document.querySelectorAll('.nav').forEach(n => n.onclick = () => goTab(n.dataset.tab));
+
+function fmtGb(b) { return (b / (1024**3)).toFixed(1) + ' ГБ'; }
+function fmtTime(s) {
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+  const sc = String(s%60).padStart(2,'0');
+  return `${h}:${m}:${sc}`;
+}
+function render(next) {
+  if (next) st = next;
+  document.getElementById('modeTxt').textContent = st.mode === 'tun' ? 'TUN · Весь ПК' : 'Прокси · 10808';
+  document.getElementById('sideHwid').textContent = 'HWID: ' + (st.hwid || '—').slice(0, 18) + '…';
+  document.getElementById('pwrBtn').classList.toggle('on', st.connected);
+  document.getElementById('pwrTxt').textContent = st.connected ? 'Отключить' : 'Подключить';
+  document.getElementById('sideSt').textContent = st.connected ? '● Подключено' : '● Отключено';
+  document.getElementById('stTxt').textContent = st.connected ? `Подключено · ${fmtTime(st.uptime_sec)}` : 'Готово к подключению';
+
+  if (st.sub) {
+    document.getElementById('subTitle').textContent = st.sub.title;
+    const used = (st.sub.upload || 0) + (st.sub.download || 0);
+    const tot = st.sub.total || 0;
+    document.getElementById('subInfo').textContent = tot > 0 ? `${fmtGb(used)} / ${fmtGb(tot)} · ${st.servers.length} лок.` : `${st.servers.length} лок.`;
+    document.getElementById('subBar').style.width = tot > 0 ? Math.min(100, Math.round(used / tot * 100)) + '%' : '0%';
+  }
+  const cur = st.servers[st.selected];
+  document.getElementById('curSrvName').textContent = cur ? cur.name : 'Не выбрано';
+  document.getElementById('curSrvProto').textContent = cur ? cur.protocol : 'Добавь подписку';
+  document.getElementById('sideSrv').textContent = cur ? cur.name : '—';
+  document.getElementById('curSrvPing').textContent = cur ? (cur.is_auto ? 'Авто' : (cur.ping_ms == null ? '—' : cur.ping_ms < 0 ? 'Тайм-аут' : cur.ping_ms + ' мс')) : '—';
+
+  document.getElementById('srvList').innerHTML = st.servers.map((s, i) => {
+    const pt = s.is_auto ? 'Авто' : (s.ping_ms == null ? '—' : s.ping_ms < 0 ? 'Тайм-аут' : s.ping_ms + ' мс');
+    return `<div class="srv ${i === st.selected ? 'sel' : ''}" onclick="pickSrv(${i})">
+      <div><div style="font-weight:700;">${s.name}</div><div class="muted">${s.protocol}</div></div>
+      <span class="ping ${s.ping_ms < 0 ? 'bad' : ''}">${pt}</span></div>`;
+  }).join('');
+  document.getElementById('logBox').textContent = (st.logs || []).join('\n') || 'Логов пока нет';
+}
+
+async function call(cmd, args) {
+  if (!invoke) return;
+  try { render(await invoke(cmd, args || {})); } catch (e) { toast(String(e)); }
+}
+async function doImport() {
+  const v = document.getElementById('srcInput').value.trim();
+  if (!v) return toast('Введи код или ссылку');
+  toast('Загрузка…');
+  await call('import_source', { source: v });
+  document.getElementById('srcInput').value = '';
+  goTab('home');
+}
+async function refreshSub() {
+  if (st.sub && st.sub.url) { toast('Обновление…'); await call('import_source', { source: st.sub.url }); }
+}
+async function pickSrv(i) { await call('select_server', { index: i }); goTab('home'); }
+async function pingAll() { toast('Замер пинга…'); await call('ping_all'); }
+async function clearLogs() { await call('clear_logs'); }
+document.getElementById('pwrBtn').onclick = () => call(st.connected ? 'stop_vpn' : 'start_vpn');
+document.getElementById('modeBtn').onclick = () => call('set_mode', { mode: st.mode === 'tun' ? 'proxy' : 'tun' });
+
+const rs = document.documentElement.style;
+document.getElementById('c1').oninput = e => rs.setProperty('--a1', e.target.value);
+document.getElementById('c2').oninput = e => rs.setProperty('--a2', e.target.value);
+document.getElementById('cbg').oninput = e => rs.setProperty('--bg', e.target.value);
+document.getElementById('gOp').oninput = e => rs.setProperty('--glass', (e.target.value/100).toFixed(2));
+document.getElementById('cRad').oninput = e => rs.setProperty('--radius', e.target.value + 'px');
+document.getElementById('gFlow').onchange = e => document.body.classList.toggle('paused', !e.target.checked);
+
+call('get_state');
+setInterval(() => call('get_state'), 2000);
+</script>
+</body>
+</html>

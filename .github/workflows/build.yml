@@ -1,0 +1,66 @@
+name: Build Hundred One Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            xray_zip: Xray-linux-64.zip
+            xray_bin: xray
+          - os: windows-latest
+            xray_zip: Xray-windows-64.zip
+            xray_bin: xray.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux deps
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev unzip curl
+
+      - name: Download Xray-core & geo assets (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          mkdir -p src-tauri/resources
+          curl -fL "https://github.com/XTLS/Xray-core/releases/latest/download/${{ matrix.xray_zip }}" -o /tmp/xray.zip
+          unzip -o /tmp/xray.zip xray geoip.dat geosite.dat -d src-tauri/resources/
+          chmod +x src-tauri/resources/xray
+          rm -f /tmp/xray.zip
+
+      - name: Download Xray-core & wintun (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src-tauri/resources | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/XTLS/Xray-core/releases/latest/download/${{ matrix.xray_zip }}" -OutFile xray.zip
+          Expand-Archive -Path xray.zip -DestinationPath src-tauri/resources -Force
+          Remove-Item xray.zip
+          Invoke-WebRequest -Uri "https://www.wintun.net/builds/wintun-0.14.1.zip" -OutFile wintun.zip
+          Expand-Archive -Path wintun.zip -DestinationPath wintun_tmp -Force
+          Copy-Item wintun_tmp/wintun/bin/amd64/wintun.dll src-tauri/resources/wintun.dll -Force
+          Remove-Item -Recurse -Force wintun.zip, wintun_tmp
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Hundred One Desktop v__VERSION__'
+          releaseBody: 'Автосборка Hundred One Desktop (Windows .exe / Linux .AppImage и .deb) с Xray-core.'
+          releaseDraft: false
+          prerelease: false
